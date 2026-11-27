@@ -76,6 +76,7 @@ def split(png: bytes, rows: int, cols: int) -> dict[tuple[int, int], bytes] | No
             piece = _trim(content.crop((xs[c], ys[r], xs[c + 1], ys[r + 1])))
             if piece.width < w / cols * 0.6 or piece.height < h / rows * 0.6:
                 return None                       # 切り出した面が小さすぎる=境目の見つけ違い
+            piece = piece.quantize(colors=64, method=Image.Quantize.FASTOCTREE)
             buf = io.BytesIO()
             piece.save(buf, "PNG", optimize=True)
             out[(r, c)] = buf.getvalue()
