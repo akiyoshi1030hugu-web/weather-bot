@@ -178,29 +178,30 @@ class TileComposer:
             mask = await self.mosaic(MASK, area, static=True)
             img = Image.alpha_composite(img, mask)
         else:
-            base = await self.mosaic(BASE_MAP, area, static=True)
             rain = await self.mosaic(product.tile_url, area, **fmt)
             has_data = rain.getchannel("A").getbbox() is not None
+            if product.skip_empty and not has_data:
+                return rain, False
+            base = await self.mosaic(BASE_MAP, area, static=True)
             img = Image.alpha_composite(base, rain)
         draw_grid(img, area, light=product.kind == "satellite")
         return img, (True if product.kind == "satellite" else has_data)
 
 
-RAIN_JPEG_QUALITY = int(os.getenv("RAIN_JPEG_QUALITY", "90"))
+RAIN_JPEG_QUALITY = int(os.getenv("RAIN_JPEG_QUALITY", "78"))
 
 
 def encode(img: Image.Image, kind: str) -> tuple[bytes, str]:
     """画像を保存して (データ, 拡張子) を返す。
-    衛星画像はJPEG。雨の図はPNGとJPEGの両方を作り、小さいほうを使う
-    (色がべったりした図はPNG、背景地図が細かい図はJPEGが小さくなりやすいため)。"""
+    衛星画像はJPEG。雨の図はPNGとJPEGの両方を作り、小さいほうを使う。"""
     rgb = img.convert("RGB")
     jpg = io.BytesIO()
     if kind == "satellite":
-        rgb.save(jpg, "JPEG", quality=92)
+        rgb.save(jpg, "JPEG", quality=80, optimize=True)
         return jpg.getvalue(), "jpg"
-    rgb.save(jpg, "JPEG", quality=RAIN_JPEG_QUALITY, subsampling=0, optimize=True)
+    rgb.save(jpg, "JPEG", quality=RAIN_JPEG_QUALITY, optimize=True)
     png = io.BytesIO()
-    rgb.save(png, "PNG", optimize=True)
+    rgb.quantize(colors=128, method=Image.Quantize.FASTOCTREE).save(png, "PNG", optimize=True)
     if len(jpg.getvalue()) < len(png.getvalue()):
         return jpg.getvalue(), "jpg"
     return png.getvalue(), "png"
