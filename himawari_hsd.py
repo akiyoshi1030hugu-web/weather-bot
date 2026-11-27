@@ -197,7 +197,7 @@ def finish(img_rgba, image: HsdImage, t: datetime, font_path=None) -> bytes:
     fig.text(0.7, 0.55 / (h / 100 + 0.9), f"{jst:%Y-%m-%d %H:%M} JST ({t:%H:%M} UTC)\n"
              "出典:気象庁 ひまわり9号(NOAA Open Data)", fontsize=8, va="center")
     buf = io.BytesIO()
-    fig.savefig(buf, format="jpg", dpi=100, pil_kwargs={"quality": 90})
+    fig.savefig(buf, format="jpg", dpi=100, pil_kwargs={"quality": 78, "optimize": True})
     plt.close(fig)
     return buf.getvalue()
 
